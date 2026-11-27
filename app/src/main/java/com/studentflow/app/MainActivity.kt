@@ -274,7 +274,9 @@ fun StudentFlowApp(database: StudentFlowDatabase) {
 
 
                 "Профиль" -> {
-                    ProfileScreen()
+                    ProfileScreen(
+                        tasks = tasks
+                    )
                 }
             }
         }
