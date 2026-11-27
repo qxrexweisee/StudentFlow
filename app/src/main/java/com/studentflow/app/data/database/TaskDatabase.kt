@@ -1,5 +1,4 @@
-
-package com.studentflow.app
+package com.studentflow.app.data.database
 
 import androidx.room.Dao
 import androidx.room.Database
