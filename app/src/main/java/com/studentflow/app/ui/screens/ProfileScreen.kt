@@ -15,6 +15,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.studentflow.app.data.database.TaskEntity
+import android.content.Context
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.*
 
 private val ProfileBackground = Color(0xFFF7F7FC)
 private val ProfilePrimary = Color(0xFF6655D9)
@@ -25,6 +31,31 @@ private val ProfileSecondary = Color(0xFF89899D)
 fun ProfileScreen(
     tasks: List<TaskEntity>
 ) {
+
+    val context = LocalContext.current
+
+    val preferences = remember {
+        context.getSharedPreferences(
+            "studentflow_profile",
+            Context.MODE_PRIVATE
+        )
+    }
+
+    var studentName by remember {
+        mutableStateOf(
+            preferences.getString("student_name", "Студент") ?: "Студент"
+        )
+    }
+
+    var studentAvatar by remember {
+        mutableStateOf(
+            preferences.getString("student_avatar", "🎓") ?: "🎓"
+        )
+    }
+
+    var showEditDialog by remember {
+        mutableStateOf(false)
+    }
 
     val totalTasks = tasks.size
     val completedTasks = tasks.count { it.completed }
@@ -95,11 +126,14 @@ fun ProfileScreen(
                             .background(
                                 Color(0xFFECE8FF),
                                 CircleShape
-                            ),
+                            )
+                            .clickable {
+                                showEditDialog = true
+                            },
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "🎓",
+                            text = studentAvatar,
                             fontSize = 43.sp
                         )
                     }
@@ -107,10 +141,13 @@ fun ProfileScreen(
                     Spacer(modifier = Modifier.height(14.dp))
 
                     Text(
-                        text = "Студент",
+                        text = studentName,
                         color = ProfileDark,
                         fontSize = 22.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.clickable {
+                            showEditDialog = true
+                        }
                     )
 
                     Text(
@@ -118,6 +155,17 @@ fun ProfileScreen(
                         color = ProfileSecondary,
                         fontSize = 12.sp
                     )
+
+                    TextButton(
+                        onClick = {
+                            showEditDialog = true
+                        }
+                    ) {
+                        Text(
+                            "✏️ Изменить профиль",
+                            color = ProfilePrimary
+                        )
+                    }
 
                     Spacer(modifier = Modifier.height(12.dp))
 
@@ -328,6 +376,120 @@ fun ProfileScreen(
             )
         }
     }
+
+    if (showEditDialog) {
+
+        var editedName by remember {
+            mutableStateOf(studentName)
+        }
+
+        var editedAvatar by remember {
+            mutableStateOf(studentAvatar)
+        }
+
+        val avatars = listOf(
+            "🎓", "👨‍🎓", "👩‍🎓",
+            "😎", "🦊", "🐼",
+            "🐱", "🐸", "🚀",
+            "⭐", "🔥", "💜"
+        )
+
+        AlertDialog(
+            onDismissRequest = {
+                showEditDialog = false
+            },
+            title = {
+                Text("Редактировать профиль")
+            },
+            text = {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+
+                    Text("Твоё имя")
+
+                    OutlinedTextField(
+                        value = editedName,
+                        onValueChange = {
+                            editedName = it
+                        },
+                        singleLine = true,
+                        placeholder = {
+                            Text("Введи имя")
+                        }
+                    )
+
+                    Text("Выбери аватар")
+
+                    Row(
+                        modifier = Modifier.horizontalScroll(
+                            rememberScrollState()
+                        ),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+
+                        avatars.forEach { avatar ->
+
+                            Surface(
+                                shape = CircleShape,
+                                color = if (editedAvatar == avatar)
+                                    Color(0xFFECE8FF)
+                                else
+                                    Color(0xFFF5F5F8),
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .clickable {
+                                        editedAvatar = avatar
+                                    }
+                            ) {
+                                Box(
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        avatar,
+                                        fontSize = 23.sp
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+
+                        val name = editedName.trim()
+
+                        if (name.isNotEmpty()) {
+
+                            studentName = name
+                            studentAvatar = editedAvatar
+
+                            preferences.edit()
+                                .putString("student_name", name)
+                                .putString("student_avatar", editedAvatar)
+                                .apply()
+
+                            showEditDialog = false
+                        }
+                    }
+                ) {
+                    Text("Сохранить")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showEditDialog = false
+                    }
+                ) {
+                    Text("Отмена")
+                }
+            }
+        )
+    }
+
 }
 
 @Composable
