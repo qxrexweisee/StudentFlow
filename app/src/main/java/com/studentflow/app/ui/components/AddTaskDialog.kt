@@ -1,14 +1,18 @@
 
 package com.studentflow.app.ui.components
 
+import android.app.DatePickerDialog
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import java.util.Calendar
+import java.util.Locale
 
 private val DialogPrimary = Color(0xFF6655D9)
 private val DialogDarkText = Color(0xFF24243A)
@@ -16,27 +20,23 @@ private val DialogDarkText = Color(0xFF24243A)
 @Composable
 fun AddTaskDialog(
     onDismiss: () -> Unit,
-    onAdd: (String, String, String) -> Unit
+    onAdd: (String, String, String, String?, String) -> Unit
 ) {
 
-    var title by remember {
-        mutableStateOf("")
-    }
+    val context = LocalContext.current
 
-    var subject by remember {
-        mutableStateOf("")
-    }
-
-    var deadline by remember {
-        mutableStateOf("")
-    }
+    var title by remember { mutableStateOf("") }
+    var subject by remember { mutableStateOf("") }
+    var selectedDate by remember { mutableStateOf<String?>(null) }
+    var displayedDate by remember { mutableStateOf("") }
+    var priority by remember { mutableStateOf("MEDIUM") }
 
     AlertDialog(
         onDismissRequest = onDismiss,
 
         title = {
             Text(
-                text = "Новое задание",
+                "Новое задание",
                 fontWeight = FontWeight.Bold,
                 color = DialogDarkText
             )
@@ -50,9 +50,7 @@ fun AddTaskDialog(
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
-                    label = {
-                        Text("Название задания")
-                    },
+                    label = { Text("Название задания") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -60,25 +58,82 @@ fun AddTaskDialog(
                 OutlinedTextField(
                     value = subject,
                     onValueChange = { subject = it },
-                    label = {
-                        Text("Учебный предмет")
-                    },
+                    label = { Text("Учебный предмет") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                OutlinedTextField(
-                    value = deadline,
-                    onValueChange = { deadline = it },
-                    label = {
-                        Text("Срок сдачи")
+                OutlinedButton(
+                    onClick = {
+                        val calendar = Calendar.getInstance()
+
+                        DatePickerDialog(
+                            context,
+                            { _, year, month, day ->
+
+                                selectedDate = String.format(
+                                    Locale.ROOT,
+                                    "%04d-%02d-%02d",
+                                    year,
+                                    month + 1,
+                                    day
+                                )
+
+                                displayedDate = String.format(
+                                    Locale.ROOT,
+                                    "%02d.%02d.%04d",
+                                    day,
+                                    month + 1,
+                                    year
+                                )
+                            },
+                            calendar.get(Calendar.YEAR),
+                            calendar.get(Calendar.MONTH),
+                            calendar.get(Calendar.DAY_OF_MONTH)
+                        ).show()
                     },
-                    placeholder = {
-                        Text("Например: 30 ноября, 18:00")
-                    },
-                    singleLine = true,
                     modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        if (displayedDate.isBlank())
+                            "📅 Выбрать дату сдачи"
+                        else
+                            "📅 $displayedDate",
+                        color = DialogPrimary
+                    )
+                }
+
+                Text(
+                    "Приоритет задания",
+                    fontWeight = FontWeight.SemiBold,
+                    color = DialogDarkText
                 )
+
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+
+                    FilterChip(
+                        selected = priority == "HIGH",
+                        onClick = { priority = "HIGH" },
+                        label = { Text("🔴 Высокий") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    FilterChip(
+                        selected = priority == "MEDIUM",
+                        onClick = { priority = "MEDIUM" },
+                        label = { Text("🟡 Средний") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    FilterChip(
+                        selected = priority == "LOW",
+                        onClick = { priority = "LOW" },
+                        label = { Text("🟢 Низкий") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
         },
 
@@ -91,23 +146,18 @@ fun AddTaskDialog(
                     onAdd(
                         title.trim(),
                         subject.trim(),
-                        deadline.trim().ifBlank {
-                            "Без срока"
-                        }
+                        displayedDate.ifBlank { "Без срока" },
+                        selectedDate,
+                        priority
                     )
                 }
             ) {
-                Text(
-                    "Добавить",
-                    color = DialogPrimary
-                )
+                Text("Добавить", color = DialogPrimary)
             }
         },
 
         dismissButton = {
-            TextButton(
-                onClick = onDismiss
-            ) {
+            TextButton(onClick = onDismiss) {
                 Text("Отмена")
             }
         },

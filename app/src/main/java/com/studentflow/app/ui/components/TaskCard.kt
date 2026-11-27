@@ -88,6 +88,26 @@ fun TaskCard(
                     fontSize = 12.sp
                 )
 
+
+                Spacer(modifier = Modifier.height(5.dp))
+
+                val priorityLabel = when (task.priority) {
+                    "HIGH" -> "🔴 Высокий приоритет"
+                    "LOW" -> "🟢 Низкий приоритет"
+                    else -> "🟡 Средний приоритет"
+                }
+
+                Text(
+                    text = priorityLabel,
+                    color = when (task.priority) {
+                        "HIGH" -> Color(0xFFD64545)
+                        "LOW" -> Color(0xFF299B58)
+                        else -> Color(0xFFD99A22)
+                    },
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium
+                )
+
                 Spacer(modifier = Modifier.height(7.dp))
 
                 Text(

@@ -29,6 +29,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.room.Room
 import com.studentflow.app.data.database.StudentFlowDatabase
+import com.studentflow.app.data.database.StudentFlowDatabase.Companion.MIGRATION_1_2
+import com.studentflow.app.data.database.StudentFlowDatabase.Companion.MIGRATION_2_3
 import com.studentflow.app.data.database.TaskEntity
 import com.studentflow.app.data.repository.TaskRepository
 import kotlinx.coroutines.launch
@@ -43,7 +45,12 @@ class MainActivity : ComponentActivity() {
             applicationContext,
             StudentFlowDatabase::class.java,
             "studentflow_database"
-        ).build()
+        )
+            .addMigrations(
+                StudentFlowDatabase.MIGRATION_1_2,
+                MIGRATION_2_3
+            )
+            .build()
 
         setContent {
             MaterialTheme {
@@ -186,9 +193,25 @@ fun StudentFlowApp(database: StudentFlowDatabase) {
                     )
                 }
 
+
                 "Календарь" -> {
-                    CalendarScreen()
+                    CalendarScreen(
+                        tasks = tasks,
+                        onTaskChecked = { task, checked ->
+                            scope.launch {
+                                repository.updateTask(
+                                    task.copy(completed = checked)
+                                )
+                            }
+                        },
+                        onDelete = { task ->
+                            scope.launch {
+                                repository.deleteTask(task)
+                            }
+                        }
+                    )
                 }
+
 
                 "Профиль" -> {
                     ProfileScreen()
@@ -197,12 +220,14 @@ fun StudentFlowApp(database: StudentFlowDatabase) {
         }
     }
 
+
+
     if (showAddDialog) {
         AddTaskDialog(
             onDismiss = {
                 showAddDialog = false
             },
-            onAdd = { title, subject, deadline ->
+            onAdd = { title, subject, deadline, deadlineDate, priority ->
 
                 scope.launch {
                     repository.insertTask(
@@ -210,6 +235,8 @@ fun StudentFlowApp(database: StudentFlowDatabase) {
                             title = title,
                             subject = subject,
                             deadline = deadline,
+                            deadlineDate = deadlineDate,
+                            priority = priority,
                             emoji = "📝",
                             colorHex = "#ECE8FF"
                         )
@@ -220,5 +247,7 @@ fun StudentFlowApp(database: StudentFlowDatabase) {
             }
         )
     }
+
+
 }
 

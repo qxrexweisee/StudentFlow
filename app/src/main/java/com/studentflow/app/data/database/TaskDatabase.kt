@@ -1,3 +1,4 @@
+
 package com.studentflow.app.data.database
 
 import androidx.room.Dao
@@ -9,6 +10,8 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
 import androidx.room.Update
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "tasks")
@@ -27,7 +30,11 @@ data class TaskEntity(
 
     val colorHex: String = "#ECE8FF",
 
-    val completed: Boolean = false
+    val completed: Boolean = false,
+
+    val deadlineDate: String? = null,
+
+    val priority: String = "MEDIUM"
 )
 
 @Dao
@@ -54,10 +61,34 @@ interface TaskDao {
 
 @Database(
     entities = [TaskEntity::class],
-    version = 1,
+    version = 3,
     exportSchema = false
 )
 abstract class StudentFlowDatabase : RoomDatabase() {
 
     abstract fun taskDao(): TaskDao
+
+    companion object {
+
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+
+            override fun migrate(
+                database: SupportSQLiteDatabase
+            ) {
+                database.execSQL(
+                    "ALTER TABLE tasks ADD COLUMN deadlineDate TEXT"
+                )
+            }
+        }
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+
+            override fun migrate(
+                database: SupportSQLiteDatabase
+            ) {
+                database.execSQL(
+                    "ALTER TABLE tasks ADD COLUMN priority TEXT NOT NULL DEFAULT 'MEDIUM'"
+                )
+            }
+        }
+    }
 }
