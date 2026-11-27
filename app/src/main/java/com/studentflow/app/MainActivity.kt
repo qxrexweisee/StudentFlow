@@ -1,8 +1,6 @@
 
 package com.studentflow.app
 
-import com.studentflow.app.data.database.TaskEntity
-import com.studentflow.app.data.database.StudentFlowDatabase
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -22,6 +20,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.room.Room
+import com.studentflow.app.data.database.StudentFlowDatabase
+import com.studentflow.app.data.database.TaskEntity
+import com.studentflow.app.data.repository.TaskRepository
 import kotlinx.coroutines.launch
 
 private val Background = Color(0xFFF7F7FC)
@@ -51,10 +52,13 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun StudentFlowApp(database: StudentFlowDatabase) {
 
-    val dao = database.taskDao()
+    val repository = remember(database) {
+        TaskRepository(database.taskDao())
+    }
+
     val scope = rememberCoroutineScope()
 
-    val tasks by dao.getAllTasks().collectAsState(
+    val tasks by repository.allTasks.collectAsState(
         initial = emptyList()
     )
 
@@ -66,11 +70,10 @@ fun StudentFlowApp(database: StudentFlowDatabase) {
         mutableStateOf(false)
     }
 
-    // Добавляем начальные задачи только при первом запуске
-    LaunchedEffect(database) {
-        if (dao.getTaskCount() == 0) {
-
-            dao.insertTasks(
+    // Начальные задачи добавляются только при первом запуске
+    LaunchedEffect(repository) {
+        if (repository.getTaskCount() == 0) {
+            repository.insertTasks(
                 listOf(
                     TaskEntity(
                         title = "Лабораторная работа №3",
@@ -148,16 +151,14 @@ fun StudentFlowApp(database: StudentFlowDatabase) {
                         },
                         onTaskChecked = { task, checked ->
                             scope.launch {
-                                dao.updateTask(
-                                    task.copy(
-                                        completed = checked
-                                    )
+                                repository.updateTask(
+                                    task.copy(completed = checked)
                                 )
                             }
                         },
                         onDelete = { task ->
                             scope.launch {
-                                dao.deleteTask(task)
+                                repository.deleteTask(task)
                             }
                         }
                     )
@@ -168,16 +169,14 @@ fun StudentFlowApp(database: StudentFlowDatabase) {
                         tasks = tasks,
                         onTaskChecked = { task, checked ->
                             scope.launch {
-                                dao.updateTask(
-                                    task.copy(
-                                        completed = checked
-                                    )
+                                repository.updateTask(
+                                    task.copy(completed = checked)
                                 )
                             }
                         },
                         onDelete = { task ->
                             scope.launch {
-                                dao.deleteTask(task)
+                                repository.deleteTask(task)
                             }
                         }
                     )
@@ -208,8 +207,7 @@ fun StudentFlowApp(database: StudentFlowDatabase) {
             onAdd = { title, subject, deadline ->
 
                 scope.launch {
-
-                    dao.insertTask(
+                    repository.insertTask(
                         TaskEntity(
                             title = title,
                             subject = subject,
