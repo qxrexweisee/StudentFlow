@@ -1,14 +1,14 @@
 
 package com.studentflow.app.ui.screens
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -20,6 +20,7 @@ import com.studentflow.app.ui.components.TaskCard
 import com.studentflow.app.ui.theme.Primary
 import com.studentflow.app.ui.theme.DarkText
 import com.studentflow.app.ui.theme.SecondaryText
+import java.util.Locale
 
 @Composable
 fun TasksScreen(
@@ -29,8 +30,83 @@ fun TasksScreen(
     onEdit: (TaskEntity) -> Unit
 ) {
 
+    var searchQuery by remember {
+        mutableStateOf("")
+    }
+
+    var selectedStatus by remember {
+        mutableStateOf("Все")
+    }
+
+    var selectedSubject by remember {
+        mutableStateOf("Все")
+    }
+
+    var selectedSort by remember {
+        mutableStateOf("По умолчанию")
+    }
+
+    var sortMenuExpanded by remember {
+        mutableStateOf(false)
+    }
+
     val completedCount = tasks.count {
         it.completed
+    }
+
+    val subjects = remember(tasks) {
+        listOf("Все") + tasks
+            .map { it.subject }
+            .distinct()
+            .sorted()
+    }
+
+    val filteredTasks = tasks
+        .filter { task ->
+            task.title.contains(
+                searchQuery.trim(),
+                ignoreCase = true
+            ) || task.subject.contains(
+                searchQuery.trim(),
+                ignoreCase = true
+            )
+        }
+        .filter { task ->
+            when (selectedStatus) {
+                "Активные" -> !task.completed
+                "Выполненные" -> task.completed
+                else -> true
+            }
+        }
+        .filter { task ->
+            selectedSubject == "Все" ||
+                    task.subject == selectedSubject
+        }
+
+    val displayedTasks = when (selectedSort) {
+
+        "По приоритету" -> filteredTasks.sortedBy {
+            when (it.priority) {
+                "HIGH" -> 0
+                "MEDIUM" -> 1
+                "LOW" -> 2
+                else -> 3
+            }
+        }
+
+        "По дате" -> filteredTasks.sortedWith(
+            compareBy<TaskEntity> {
+                it.deadlineDate == null
+            }.thenBy {
+                it.deadlineDate ?: "9999-12-31"
+            }
+        )
+
+        "По названию" -> filteredTasks.sortedBy {
+            it.title.lowercase(Locale.ROOT)
+        }
+
+        else -> filteredTasks
     }
 
     Column(
@@ -54,7 +130,7 @@ fun TasksScreen(
             fontSize = 13.sp
         )
 
-        Spacer(modifier = Modifier.height(22.dp))
+        Spacer(modifier = Modifier.height(18.dp))
 
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -88,57 +164,199 @@ fun TasksScreen(
                     )
                 }
 
-                Text(
-                    "✅",
-                    fontSize = 30.sp
-                )
+                Text("✅", fontSize = 30.sp)
             }
         }
 
-        Spacer(modifier = Modifier.height(22.dp))
+        Spacer(modifier = Modifier.height(18.dp))
 
-        Text(
-            "СПИСОК ЗАДАНИЙ",
-            color = SecondaryText,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.5.sp
+        OutlinedTextField(
+            value = searchQuery,
+            onValueChange = {
+                searchQuery = it
+            },
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = {
+                Text("Поиск заданий...")
+            },
+            singleLine = true,
+            shape = RoundedCornerShape(14.dp)
         )
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        if (tasks.isEmpty()) {
-            Text(
-                "Пока нет задач. Нажми +, чтобы добавить первую!",
-                color = SecondaryText,
-                modifier = Modifier.padding(vertical = 24.dp)
-            )
-        }
+        Text(
+            "СТАТУС ЗАДАНИЙ",
+            color = SecondaryText,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold
+        )
 
-        LazyColumn(
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.weight(1f)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
 
-            items(
-                items = tasks,
-                key = { it.id }
-            ) { task ->
+            listOf(
+                "Все",
+                "Активные",
+                "Выполненные"
+            ).forEach { status ->
 
-
-                TaskCard(
-                    task = task,
-                    onChecked = {
-                        onTaskChecked(task, it)
+                FilterChip(
+                    selected = selectedStatus == status,
+                    onClick = {
+                        selectedStatus = status
                     },
-                    onDelete = {
-                        onDelete(task)
-                    },
-                    onEdit = {
-                        onEdit(task)
+                    label = {
+                        Text(status)
                     }
                 )
+            }
+        }
 
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Text(
+            "УЧЕБНЫЙ ПРЕДМЕТ",
+            color = SecondaryText,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+
+            subjects.forEach { subject ->
+
+                FilterChip(
+                    selected = selectedSubject == subject,
+                    onClick = {
+                        selectedSubject = subject
+                    },
+                    label = {
+                        Text(subject)
+                    }
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+
+            Text(
+                "СПИСОК ЗАДАНИЙ",
+                color = SecondaryText,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold
+            )
+
+            Box {
+
+                TextButton(
+                    onClick = {
+                        sortMenuExpanded = true
+                    }
+                ) {
+                    Text(
+                        "↕ $selectedSort",
+                        color = Primary,
+                        fontSize = 12.sp
+                    )
+                }
+
+                DropdownMenu(
+                    expanded = sortMenuExpanded,
+                    onDismissRequest = {
+                        sortMenuExpanded = false
+                    }
+                ) {
+
+                    listOf(
+                        "По умолчанию",
+                        "По приоритету",
+                        "По дате",
+                        "По названию"
+                    ).forEach { option ->
+
+                        DropdownMenuItem(
+                            text = {
+                                Text(option)
+                            },
+                            onClick = {
+                                selectedSort = option
+                                sortMenuExpanded = false
+                            }
+                        )
+                    }
+                }
+            }
+        }
+
+        Text(
+            "Найдено: ${displayedTasks.size}",
+            color = SecondaryText,
+            fontSize = 11.sp
+        )
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        if (displayedTasks.isEmpty()) {
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 28.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+
+                Text("🔎", fontSize = 34.sp)
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Text(
+                    "Задания не найдены",
+                    color = SecondaryText,
+                    fontSize = 14.sp
+                )
+            }
+
+        } else {
+
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.weight(1f)
+            ) {
+
+                items(
+                    items = displayedTasks,
+                    key = { it.id }
+                ) { task ->
+
+                    TaskCard(
+                        task = task,
+                        onChecked = {
+                            onTaskChecked(task, it)
+                        },
+                        onDelete = {
+                            onDelete(task)
+                        },
+                        onEdit = {
+                            onEdit(task)
+                        }
+                    )
+                }
             }
         }
     }
