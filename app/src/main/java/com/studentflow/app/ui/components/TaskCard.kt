@@ -21,12 +21,14 @@ import com.studentflow.app.data.database.TaskEntity
 import com.studentflow.app.ui.theme.DarkText
 import com.studentflow.app.ui.theme.Primary
 import com.studentflow.app.ui.theme.SecondaryText
+import androidx.compose.material3.IconButton
 
 @Composable
 fun TaskCard(
     task: TaskEntity,
     onChecked: (Boolean) -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    onEdit: () -> Unit
 ) {
 
     Card(
@@ -69,7 +71,9 @@ fun TaskCard(
             Spacer(modifier = Modifier.width(13.dp))
 
             Column(
-                modifier = Modifier.weight(1f)
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable { onEdit() }
             ) {
 
                 Text(
@@ -88,17 +92,14 @@ fun TaskCard(
                     fontSize = 12.sp
                 )
 
-
                 Spacer(modifier = Modifier.height(5.dp))
 
-                val priorityLabel = when (task.priority) {
-                    "HIGH" -> "🔴 Высокий приоритет"
-                    "LOW" -> "🟢 Низкий приоритет"
-                    else -> "🟡 Средний приоритет"
-                }
-
                 Text(
-                    text = priorityLabel,
+                    text = when (task.priority) {
+                        "HIGH" -> "🔴 Высокий приоритет"
+                        "LOW" -> "🟢 Низкий приоритет"
+                        else -> "🟡 Средний приоритет"
+                    },
                     color = when (task.priority) {
                         "HIGH" -> Color(0xFFD64545)
                         "LOW" -> Color(0xFF299B58)
@@ -128,15 +129,24 @@ fun TaskCard(
                 )
             )
 
+            IconButton(
+                onClick = {
+                    onEdit()
+                }
+            ) {
+                Text(
+                    text = "✏️",
+                    fontSize = 20.sp
+                )
+            }
+
             Text(
                 text = "×",
                 color = SecondaryText,
                 fontSize = 21.sp,
                 modifier = Modifier
+                    .clickable { onDelete() }
                     .padding(start = 4.dp)
-                    .clickable {
-                        onDelete()
-                    }
             )
         }
     }

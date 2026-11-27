@@ -25,7 +25,8 @@ import com.studentflow.app.ui.theme.SecondaryText
 fun TasksScreen(
     tasks: List<TaskEntity>,
     onTaskChecked: (TaskEntity, Boolean) -> Unit,
-    onDelete: (TaskEntity) -> Unit
+    onDelete: (TaskEntity) -> Unit,
+    onEdit: (TaskEntity) -> Unit
 ) {
 
     val completedCount = tasks.count {
@@ -124,6 +125,7 @@ fun TasksScreen(
                 key = { it.id }
             ) { task ->
 
+
                 TaskCard(
                     task = task,
                     onChecked = {
@@ -131,8 +133,12 @@ fun TasksScreen(
                     },
                     onDelete = {
                         onDelete(task)
+                    },
+                    onEdit = {
+                        onEdit(task)
                     }
                 )
+
             }
         }
     }

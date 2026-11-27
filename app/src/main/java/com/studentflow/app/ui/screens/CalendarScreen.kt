@@ -31,7 +31,8 @@ private val CalendarSecondary = Color(0xFF89899D)
 fun CalendarScreen(
     tasks: List<TaskEntity>,
     onTaskChecked: (TaskEntity, Boolean) -> Unit,
-    onDelete: (TaskEntity) -> Unit
+    onDelete: (TaskEntity) -> Unit,
+    onEdit: (TaskEntity) -> Unit
 ) {
 
     val today = remember {
@@ -371,6 +372,9 @@ fun CalendarScreen(
                         },
                         onDelete = {
                             onDelete(task)
+                        },
+                        onEdit = {
+                            onEdit(task)
                         }
                     )
                 }

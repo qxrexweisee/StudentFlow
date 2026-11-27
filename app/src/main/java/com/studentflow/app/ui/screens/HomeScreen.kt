@@ -29,7 +29,8 @@ fun HomeScreen(
     completedCount: Int,
     onTasksClick: () -> Unit,
     onTaskChecked: (TaskEntity, Boolean) -> Unit,
-    onDelete: (TaskEntity) -> Unit
+    onDelete: (TaskEntity) -> Unit,
+    onEdit: (TaskEntity) -> Unit
 ) {
 
     val totalCount = tasks.size
@@ -202,7 +203,11 @@ fun HomeScreen(
                     },
                     onDelete = {
                         onDelete(task)
+                    },
+                    onEdit = {
+                        onEdit(task)
                     }
+
                 )
             }
         }

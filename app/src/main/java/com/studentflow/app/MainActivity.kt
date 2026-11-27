@@ -5,6 +5,7 @@ import com.studentflow.app.ui.components.AddTaskDialog
 import com.studentflow.app.ui.screens.CalendarScreen
 import com.studentflow.app.ui.components.TaskCard
 import com.studentflow.app.ui.theme.*
+import com.studentflow.app.ui.components.EditTaskDialog
 import com.studentflow.app.ui.screens.ProfileScreen
 import com.studentflow.app.ui.screens.HomeScreen
 import android.os.Bundle
@@ -63,6 +64,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun StudentFlowApp(database: StudentFlowDatabase) {
 
+
     val repository = remember(database) {
         TaskRepository(database.taskDao())
     }
@@ -79,6 +81,10 @@ fun StudentFlowApp(database: StudentFlowDatabase) {
 
     var showAddDialog by remember {
         mutableStateOf(false)
+    }
+
+    var editingTask by remember {
+        mutableStateOf<TaskEntity?>(null)
     }
 
     // Начальные задачи добавляются только при первом запуске
@@ -171,6 +177,9 @@ fun StudentFlowApp(database: StudentFlowDatabase) {
                             scope.launch {
                                 repository.deleteTask(task)
                             }
+                        },
+                        onEdit = { task ->
+                            editingTask = task
                         }
                     )
                 }
@@ -189,6 +198,9 @@ fun StudentFlowApp(database: StudentFlowDatabase) {
                             scope.launch {
                                 repository.deleteTask(task)
                             }
+                        },
+                        onEdit = { task ->
+                            editingTask = task
                         }
                     )
                 }
@@ -208,6 +220,9 @@ fun StudentFlowApp(database: StudentFlowDatabase) {
                             scope.launch {
                                 repository.deleteTask(task)
                             }
+                        },
+                        onEdit = { task ->
+                            editingTask = task
                         }
                     )
                 }
@@ -243,6 +258,20 @@ fun StudentFlowApp(database: StudentFlowDatabase) {
                     )
 
                     showAddDialog = false
+                }
+            }
+        )
+    }
+    editingTask?.let { task ->
+        EditTaskDialog(
+            task = task,
+            onDismiss = {
+                editingTask = null
+            },
+            onSave = { updatedTask ->
+                scope.launch {
+                    repository.updateTask(updatedTask)
+                    editingTask = null
                 }
             }
         )
