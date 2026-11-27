@@ -213,6 +213,8 @@ fun StudentFlowApp(database: StudentFlowDatabase) {
                             }
                         },
                         onDelete = { task ->
+                            TaskReminderScheduler.cancel(context, task.id)
+
                             scope.launch {
                                 repository.deleteTask(task)
                             }
@@ -234,6 +236,8 @@ fun StudentFlowApp(database: StudentFlowDatabase) {
                             }
                         },
                         onDelete = { task ->
+                            TaskReminderScheduler.cancel(context, task.id)
+
                             scope.launch {
                                 repository.deleteTask(task)
                             }
@@ -256,6 +260,8 @@ fun StudentFlowApp(database: StudentFlowDatabase) {
                             }
                         },
                         onDelete = { task ->
+                            TaskReminderScheduler.cancel(context, task.id)
+
                             scope.launch {
                                 repository.deleteTask(task)
                             }
