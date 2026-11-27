@@ -13,6 +13,14 @@ import com.studentflow.app.ui.screens.TasksScreen
 import com.studentflow.app.ui.components.BottomNavigation
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import com.studentflow.app.notifications.TaskReminderScheduler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -71,9 +79,40 @@ fun StudentFlowApp(database: StudentFlowDatabase) {
 
     val scope = rememberCoroutineScope()
 
+    val context = LocalContext.current
+
+    val notificationPermissionLauncher =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.RequestPermission()
+        ) { granted ->
+            // Пользователь выбрал, разрешать ли уведомления
+        }
+
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val permission = Manifest.permission.POST_NOTIFICATIONS
+
+            if (
+                ContextCompat.checkSelfPermission(
+                    context,
+                    permission
+                ) != PackageManager.PERMISSION_GRANTED
+            ) {
+                notificationPermissionLauncher.launch(permission)
+            }
+        }
+    }
+
     val tasks by repository.allTasks.collectAsState(
         initial = emptyList()
     )
+
+    LaunchedEffect(tasks) {
+        TaskReminderScheduler.scheduleAll(
+            context,
+            tasks
+        )
+    }
 
     var selectedTab by remember {
         mutableStateOf("Главная")
