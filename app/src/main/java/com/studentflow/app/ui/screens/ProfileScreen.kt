@@ -21,6 +21,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.*
+import com.studentflow.app.notifications.TaskReminderScheduler
+import java.util.Locale
 
 private val ProfileBackground = Color(0xFFF7F7FC)
 private val ProfilePrimary = Color(0xFF6655D9)
@@ -54,6 +56,14 @@ fun ProfileScreen(
     }
 
     var showEditDialog by remember {
+        mutableStateOf(false)
+    }
+
+    var showSettingsDialog by remember {
+        mutableStateOf(false)
+    }
+
+    var showAboutDialog by remember {
         mutableStateOf(false)
     }
 
@@ -351,7 +361,10 @@ fun ProfileScreen(
             ProfileOption(
                 emoji = "⚙️",
                 title = "Настройки",
-                subtitle = "Настройки приложения"
+                subtitle = "Настройки приложения",
+                onClick = {
+                    showSettingsDialog = true
+                }
             )
 
             Spacer(modifier = Modifier.height(10.dp))
@@ -359,7 +372,10 @@ fun ProfileScreen(
             ProfileOption(
                 emoji = "ℹ️",
                 title = "О приложении",
-                subtitle = "StudentFlow — версия 1.0"
+                subtitle = "StudentFlow — версия 1.0",
+                onClick = {
+                    showAboutDialog = true
+                }
             )
         }
 
@@ -490,6 +506,183 @@ fun ProfileScreen(
         )
     }
 
+
+    if (showSettingsDialog) {
+
+        val settings = remember {
+            context.getSharedPreferences(
+                "studentflow_settings",
+                Context.MODE_PRIVATE
+            )
+        }
+
+        var notificationsEnabled by remember {
+            mutableStateOf(
+                settings.getBoolean("notifications_enabled", true)
+            )
+        }
+
+        var selectedTime by remember {
+            mutableStateOf(
+                settings.getInt("reminder_hour", 12)
+            )
+        }
+
+        val reminderTimes = listOf(8, 9, 12, 15, 18, 20)
+
+        AlertDialog(
+            onDismissRequest = {
+                showSettingsDialog = false
+            },
+            title = {
+                Text("Настройки StudentFlow")
+            },
+            text = {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+
+                    Text(
+                        "Уведомления",
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+
+                        Text(
+                            "Напоминания о дедлайнах",
+                            fontSize = 13.sp
+                        )
+
+                        Switch(
+                            checked = notificationsEnabled,
+                            onCheckedChange = {
+                                notificationsEnabled = it
+                            }
+                        )
+                    }
+
+                    HorizontalDivider()
+
+                    Text(
+                        "Время напоминания",
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    Text(
+                        "За день до дедлайна",
+                        color = ProfileSecondary,
+                        fontSize = 12.sp
+                    )
+
+                    reminderTimes.forEach { hour ->
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+
+                            RadioButton(
+                                selected = selectedTime == hour,
+                                onClick = {
+                                    selectedTime = hour
+                                }
+                            )
+
+                            Text(
+                                String.format(
+                                    Locale.ROOT,
+                                    "%02d:00",
+                                    hour
+                                )
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+
+                TextButton(
+                    onClick = {
+
+                        settings.edit()
+                            .putBoolean(
+                                "notifications_enabled",
+                                notificationsEnabled
+                            )
+                            .putInt(
+                                "reminder_hour",
+                                selectedTime
+                            )
+                            .putInt(
+                                "reminder_minute",
+                                0
+                            )
+                            .apply()
+
+                        TaskReminderScheduler.scheduleAll(
+                            context,
+                            tasks
+                        )
+
+                        showSettingsDialog = false
+                    }
+                ) {
+                    Text("Сохранить")
+                }
+            },
+            dismissButton = {
+
+                TextButton(
+                    onClick = {
+                        showSettingsDialog = false
+                    }
+                ) {
+                    Text("Отмена")
+                }
+            }
+        )
+    }
+
+    if (showAboutDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                showAboutDialog = false
+            },
+            title = {
+                Text("StudentFlow")
+            },
+            text = {
+                Column {
+                    Text("Версия 1.0")
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        "Приложение для организации учебного процесса, " +
+                                "управления заданиями и контроля дедлайнов."
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        "Разработано в рамках учебного проекта.",
+                        color = ProfileSecondary
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showAboutDialog = false
+                    }
+                ) {
+                    Text("Закрыть")
+                }
+            }
+        )
+    }
+
 }
 
 @Composable
@@ -540,11 +733,13 @@ private fun StatCard(
     }
 }
 
+
 @Composable
 private fun ProfileOption(
     emoji: String,
     title: String,
-    subtitle: String
+    subtitle: String,
+    onClick: () -> Unit = {}
 ) {
 
     Row(
@@ -554,6 +749,9 @@ private fun ProfileOption(
                 Color.White,
                 RoundedCornerShape(16.dp)
             )
+            .clickable {
+                onClick()
+            }
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -592,3 +790,4 @@ private fun ProfileOption(
         )
     }
 }
+

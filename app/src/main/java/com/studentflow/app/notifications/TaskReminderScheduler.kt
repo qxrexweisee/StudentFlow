@@ -15,6 +15,8 @@ import java.util.concurrent.TimeUnit
 
 object TaskReminderScheduler {
 
+    private const val PREFS = "studentflow_settings"
+
     private fun workName(taskId: Int): String {
         return "studentflow_reminder_$taskId"
     }
@@ -26,11 +28,25 @@ object TaskReminderScheduler {
 
         cancel(context, task.id)
 
-        if (task.completed) return
+        val preferences = context.getSharedPreferences(
+            PREFS,
+            Context.MODE_PRIVATE
+        )
+
+        val enabled = preferences.getBoolean(
+            "notifications_enabled",
+            true
+        )
+
+        if (!enabled || task.completed) return
 
         val deadline = task.deadlineDate ?: return
 
+        val hour = preferences.getInt("reminder_hour", 12)
+        val minute = preferences.getInt("reminder_minute", 0)
+
         val reminderTime = try {
+
             val formatter = SimpleDateFormat(
                 "yyyy-MM-dd",
                 Locale.ROOT
@@ -45,8 +61,8 @@ object TaskReminderScheduler {
             Calendar.getInstance().apply {
                 time = deadlineDate
                 add(Calendar.DAY_OF_MONTH, -1)
-                set(Calendar.HOUR_OF_DAY, 12)
-                set(Calendar.MINUTE, 0)
+                set(Calendar.HOUR_OF_DAY, hour)
+                set(Calendar.MINUTE, minute)
                 set(Calendar.SECOND, 0)
                 set(Calendar.MILLISECOND, 0)
             }.timeInMillis
