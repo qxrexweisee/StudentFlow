@@ -15,7 +15,11 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import android.Manifest
 import android.content.pm.PackageManager
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
 import android.os.Build
+import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
@@ -127,38 +131,96 @@ fun StudentFlowApp(database: StudentFlowDatabase) {
     }
 
     // Начальные задачи добавляются только при первом запуске
+
+// Начальные задачи добавляются только один раз
     LaunchedEffect(repository) {
-        if (repository.getTaskCount() == 0) {
-            repository.insertTasks(
-                listOf(
-                    TaskEntity(
-                        title = "Лабораторная работа №3",
-                        subject = "Программирование",
-                        deadline = "Сегодня, 18:00",
-                        emoji = "💻",
-                        colorHex = "#ECE8FF",
-                        completed = true
-                    ),
-                    TaskEntity(
-                        title = "Подготовить презентацию",
-                        subject = "Английский язык",
-                        deadline = "Завтра, 12:00",
-                        emoji = "📚",
-                        colorHex = "#E1F2FF",
-                        completed = true
-                    ),
-                    TaskEntity(
-                        title = "Прочитать главу 5",
-                        subject = "Математика",
-                        deadline = "30 ноября",
-                        emoji = "📐",
-                        colorHex = "#FFEBD9",
-                        completed = false
+
+        val preferences = context.getSharedPreferences(
+            "studentflow_app",
+            Context.MODE_PRIVATE
+        )
+
+        val initialTasksCreated = preferences.getBoolean(
+            "initial_tasks_created",
+            false
+        )
+
+
+        if (!initialTasksCreated) {
+
+            if (repository.getTaskCount() == 0) {
+
+                // Формат даты для базы данных
+                val dateFormatter = SimpleDateFormat(
+                    "yyyy-MM-dd",
+                    Locale.ROOT
+                )
+
+                // Формат даты для отображения в приложении
+                val displayFormatter = SimpleDateFormat(
+                    "dd.MM.yyyy",
+                    Locale.ROOT
+                )
+
+                // Расчёт даты относительно сегодняшнего дня
+                fun getDemoDate(daysFromToday: Int): Pair<String, String> {
+                    val calendar = Calendar.getInstance().apply {
+                        add(Calendar.DAY_OF_MONTH, daysFromToday)
+                    }
+
+                    return Pair(
+                        dateFormatter.format(calendar.time),
+                        displayFormatter.format(calendar.time)
+                    )
+                }
+
+                // Получаем даты демонстрационных заданий
+                val today = getDemoDate(0)
+                val tomorrow = getDemoDate(1)
+                val futureDate = getDemoDate(4)
+
+                // Добавляем демонстрационные задачи
+                repository.insertTasks(
+                    listOf(
+                        TaskEntity(
+                            title = "Лабораторная работа №3",
+                            subject = "Программирование",
+                            deadline = today.second,
+                            deadlineDate = today.first,
+                            emoji = "💻",
+                            colorHex = "#ECE8FF",
+                            completed = true
+                        ),
+                        TaskEntity(
+                            title = "Подготовить презентацию",
+                            subject = "Английский язык",
+                            deadline = tomorrow.second,
+                            deadlineDate = tomorrow.first,
+                            emoji = "📚",
+                            colorHex = "#E1F2FF",
+                            completed = true
+                        ),
+                        TaskEntity(
+                            title = "Прочитать главу 5",
+                            subject = "Математика",
+                            deadline = futureDate.second,
+                            deadlineDate = futureDate.first,
+                            emoji = "📐",
+                            colorHex = "#FFEBD9",
+                            completed = false
+                        )
                     )
                 )
-            )
+            }
+
+            // Запоминаем, что первоначальная инициализация выполнена
+            preferences.edit()
+                .putBoolean("initial_tasks_created", true)
+                .apply()
         }
+
     }
+
 
     val completedCount = tasks.count {
         it.completed
